@@ -1,0 +1,113 @@
+{
+  "binding": {
+    "object": "visit"
+  },
+  "cancel_on": "visit.cancelled",
+  "metric": {
+    "definition": "到访后生成有效线索的参观数 / 实际到访的参观数",
+    "name": "到访转线索率"
+  },
+  "name": "招商接待与参观",
+  "steps": [
+    {
+      "checks": [
+        "核验预约",
+        "发放访客码"
+      ],
+      "due": "预约时间当时",
+      "id": "check_in",
+      "name": "到访登记",
+      "no_show": {
+        "action": "cancel_instance_and_notify",
+        "notify": "招商顾问",
+        "option": "未到访"
+      },
+      "number": 1,
+      "outputs": [
+        "实际到访时间",
+        "来访人数"
+      ],
+      "role": "前台"
+    },
+    {
+      "due": "到访当天",
+      "id": "need_assessment",
+      "name": "需求初判",
+      "number": 2,
+      "outputs": [
+        "产业方向（字典）",
+        "空间需求（工位数区间）",
+        "预算区间分档",
+        "决策人角色"
+      ],
+      "role": "招商顾问",
+      "skip_when": {
+        "condition": "purpose != 招商",
+        "reason": "来访目的不是招商"
+      }
+    },
+    {
+      "checks": [
+        "前台与品牌墙",
+        "开放工位区",
+        "独立办公室",
+        "会议室",
+        "路演厅",
+        "休闲区"
+      ],
+      "due": "到访当天",
+      "id": "tour",
+      "name": "标准动线参观讲解",
+      "note": "六个点位逐一讲解",
+      "number": 3,
+      "role": "招商顾问",
+      "skip_when": {
+        "condition": "purpose != 招商",
+        "reason": "来访目的不是招商"
+      },
+      "talk_track": "docs/visit-talk-tracks.md",
+      "outputs": [
+        "已讲解点位清单"
+      ]
+    },
+    {
+      "due": "到访后 4 个工作小时",
+      "id": "record_intent",
+      "name": "记录意向",
+      "number": 4,
+      "outputs": [
+        "意向等级 A / B / C / D",
+        "下一步"
+      ],
+      "role": "招商顾问",
+      "skip_when": {
+        "condition": "purpose != 招商",
+        "reason": "来访目的不是招商"
+      },
+      "write_to": "参观记录（接口桩）"
+    },
+    {
+      "due": "到访后 1 个工作日内（24 小时内跟进）",
+      "id": "follow_up",
+      "name": "跟进",
+      "number": 5,
+      "outputs": [
+        "跟进方式",
+        "结果",
+        "是否预约方案报价"
+      ],
+      "role": "招商顾问",
+      "skip_when": {
+        "condition": "purpose != 招商",
+        "reason": "来访目的不是招商"
+      }
+    }
+  ],
+  "template_id": "visit",
+  "trigger": {
+    "event": "visit.scheduled",
+    "note": "预约参观由 S3-SALES 产生",
+    "source": "S3-SALES"
+  },
+  "version": "1.0.0"
+}

@@ -1,0 +1,106 @@
+PY=python3.12 (Python 3.12.3)
+TEST_PY=.venv/bin/python (pytest 9.2.0)
+=== 1/4 自测 pytest ===
+...............................                                          [100%]
+31 passed in 0.08s
+=== 2/4 sop-lint ===
+<frozen runpy>:128: RuntimeWarning: 'sop_engine.lint' found in sys.modules after import of package 'sop_engine', but prior to execution of 'sop_engine.lint'; this may result in unpredictable behaviour
+SOP-LINT: PASS
+=== 3/4 变异自证 ===
+engine.py SHA256 before: 4000837e8ef296a03fd25726f451f8254ab8734c04e4bb8194881fb069eea9f5
+lint.py SHA256 before:   6a416deb3712ea92d8835c06f2ed8964815ee8ae2abd2b4a4114dcfd62064767
+=== A 相：原样全量 pytest ===
+...............................                                          [100%]
+31 passed in 0.13s
+
+
+=== B 相 M1-no-show-flip：tests/test_engine.py::test_no_show_cancels_instance_and_notifies_advisor 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_no_show_cancels_instance_and_notifies_advisor ______________
+
+template = {'binding': {'object': 'visit'}, 'cancel_on': 'visit.cancelled', 'metric': {'definition': '到访后生成有效线索的参观数 / 实际到访的参观数', 'name': '到访转线索率'}, 'name': '招商接待与参观', ...}
+
+    def test_no_show_cancels_instance_and_notifies_advisor(template):
+        inst = make_instance(template)
+        step = inst.complete_step(1, {"attended": False})
+>       assert inst.status == "cancelled"
+E       AssertionError: assert 'active' == 'cancelled'
+E         
+E         - cancelled
+E         + active
+
+tests/test_engine.py:77: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_engine.py::test_no_show_cancels_instance_and_notifies_advisor
+1 failed in 0.27s
+
+M1-no-show-flip 已变红（exit 1），测试抓住了回归
+=== B 相 M2-skip-flip：tests/test_engine.py::test_non_investment_purpose_skips_steps_2_to_5 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_non_investment_purpose_skips_steps_2_to_5 ________________
+
+template = {'binding': {'object': 'visit'}, 'cancel_on': 'visit.cancelled', 'metric': {'definition': '到访后生成有效线索的参观数 / 实际到访的参观数', 'name': '到访转线索率'}, 'name': '招商接待与参观', ...}
+
+    def test_non_investment_purpose_skips_steps_2_to_5(template):
+        inst = make_instance(template, purpose="参观学习")
+        assert inst.step_state(1) == "pending"
+        for number in (2, 3, 4, 5):
+>           assert inst.step_state(number) == "skipped"
+E           AssertionError: assert 'pending' == 'skipped'
+E             
+E             - skipped
+E             + pending
+
+tests/test_engine.py:104: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_engine.py::test_non_investment_purpose_skips_steps_2_to_5
+1 failed in 0.21s
+
+M2-skip-flip 已变红（exit 1），测试抓住了回归
+=== B 相 M3-lint-skip-disabled：tests/test_lint.py::test_lint_rejects_missing_skip_when 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_lint_rejects_missing_skip_when ______________________
+
+template = {'binding': {'object': 'visit'}, 'cancel_on': 'visit.cancelled', 'metric': {'definition': '到访后生成有效线索的参观数 / 实际到访的参观数', 'name': '到访转线索率'}, 'name': '招商接待与参观', ...}
+
+    def test_lint_rejects_missing_skip_when(template):
+        del template["steps"][2]["skip_when"]
+        errors = lint_template(template)
+>       assert any("第 3 步" in e and "条件跳过" in e for e in errors)
+E       assert False
+E        +  where False = any(<generator object test_lint_rejects_missing_skip_when.<locals>.<genexpr> at 0x7cbd15be69b0>)
+
+tests/test_lint.py:56: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lint.py::test_lint_rejects_missing_skip_when - assert False
+1 failed in 0.12s
+
+M3-lint-skip-disabled 已变红（exit 1），测试抓住了回归
+=== C 相：原样全量 pytest 再跑一遍 ===
+...............................                                          [100%]
+31 passed in 0.19s
+
+engine.py SHA256 after:  4000837e8ef296a03fd25726f451f8254ab8734c04e4bb8194881fb069eea9f5
+lint.py SHA256 after:    6a416deb3712ea92d8835c06f2ed8964815ee8ae2abd2b4a4114dcfd62064767
+MUTATION CHECK: PASS
+=== 4/4 核对 MANIFEST ===
+README.md: OK
+docs/visit-steps.md: OK
+docs/visit-talk-tracks.md: OK
+evidence/lint-20261127.log: OK
+evidence/mutation-20261127.log: OK
+evidence/pytest-20261127.log: OK
+requirements.txt: OK
+scripts/make_manifest.py: OK
+scripts/mutation_check.py: OK
+setup.sh: OK
+sop/templates/visit.json: OK
+src/sop_engine/__init__.py: OK
+src/sop_engine/engine.py: OK
+src/sop_engine/lint.py: OK
+tests/test_engine.py: OK
+tests/test_lint.py: OK
+SELFTEST: PASS
